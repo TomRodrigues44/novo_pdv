@@ -95,7 +95,10 @@ export function generateNfeXml(data: any, config: any, number: number, series: n
   const recipientName = config.ambiente === 'producao'
     ? recipient.name
     : HOMOLOGATION_RECIPIENT_NAME;
-  const interstate = recipientUf !== emitterUf;
+  // REGRA EMPORIO: todas as NF-e sao vendas presenciais realizadas em RR.
+  // A UF cadastral do destinatario pode ser diferente de RR sem tornar a operacao interestadual,
+  // pois a mercadoria e entregue/retirada presencialmente no estabelecimento, sem frete interestadual.
+  const interstate = false;
   const productsTotal = data.items.reduce((sum: number, item: any) => sum + item.price * item.quantity, 0);
   const freightCents = Math.max(0, Math.round((Number(data.freight) || 0) * 100));
   const freight = freightCents / 100;
@@ -223,7 +226,7 @@ export function generateNfeXml(data: any, config: any, number: number, series: n
       <vProd>${productsTotal.toFixed(2)}</vProd><vFrete>${freight.toFixed(2)}</vFrete><vSeg>0.00</vSeg><vDesc>0.00</vDesc>
       <vII>0.00</vII><vIPI>0.00</vIPI><vIPIDevol>0.00</vIPIDevol><vPIS>0.00</vPIS><vCOFINS>0.00</vCOFINS>
       <vOutro>0.00</vOutro><vNF>${total.toFixed(2)}</vNF><vTotTrib>0.00</vTotTrib></ICMSTot></total>
-    <transp><modFrete>${data.freightMode || (freight > 0 ? '0' : '9')}</modFrete></transp>
+    <transp><modFrete>9</modFrete></transp>
     <pag>${paymentsXml}${changeXml}</pag>
     ${config.ambiente !== 'producao'
       ? '<infAdic><infCpl>NF-e EMITIDA EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL.</infCpl></infAdic>'
