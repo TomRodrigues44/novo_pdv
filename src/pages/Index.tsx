@@ -129,6 +129,11 @@ const Index = () => {
                   <span>Caixa Fechado</span>
                 </div>
               )}
+              {import.meta.env.DEV && import.meta.env.VITE_EMPORIO_DELIVERY_DEV === "1" && (
+                <Button variant="outline" size="sm" className="bg-orange-600 hover:bg-orange-700" onClick={() => window.open('/delivery', '_blank', 'noopener,noreferrer')}>
+                  DELIVERY
+                </Button>
+              )}
               <Button
                 variant="outline"
                 size="sm"

@@ -25,6 +25,7 @@ const AdminSidebar = () => {
  { path: "/admin/xmls", icon: FileText, label: "XMLs Fiscais", roles: ["admin", "manager", "cashier"] }, 
  { path: "/admin/contingency", icon: WifiOff, label: "Contingência", roles: ["admin", "manager", "cashier"] }, 
  { path: "/admin/users", icon: Users, label: "Usuários e Perfis", roles: ["admin"] },
+  ...(import.meta.env.DEV && import.meta.env.VITE_EMPORIO_DELIVERY_DEV === "1" ? [{ path: "/delivery", icon: Bike, label: "Delivery", roles: ["admin", "manager", "cashier"] as UserRole[] }] : []),
  { path: "/kitchen", icon: ChefHat, label: "Cozinha", roles: ["admin", "manager", "cashier"] }, 
  { path: "/", icon: ShoppingCart, label: "Ir para PDV", roles: ["admin", "manager", "cashier"] },
  ];

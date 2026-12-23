@@ -25,6 +25,7 @@ const cashierRoutes = [
   '/api/xmls',
   '/api/contingency',
   '/api/kitchen',
+  '/api/delivery',
   '/api/cancel-password',
   '/api/nfe',
 ];

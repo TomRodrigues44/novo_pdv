@@ -22,6 +22,7 @@ import AdminUsers from "./pages/AdminUsers";
 import AdminCancelSales from "./pages/AdminCancelSales";
 import Kitchen from "./pages/Kitchen";
 import CashRegister from "./pages/CashRegister";
+import Delivery from "./pages/Delivery";
 
 const queryClient = new QueryClient();
 
@@ -39,6 +40,7 @@ const AppRoutes = () => (
     <Route path="/login" element={<Login />} />
     <Route path="/" element={<ProtectedRoute><Index /></ProtectedRoute>} />
     <Route path="/kitchen" element={<ProtectedRoute roles={["admin", "manager", "cashier"]}><Kitchen /></ProtectedRoute>} />
+    {import.meta.env.DEV && import.meta.env.VITE_EMPORIO_DELIVERY_DEV === "1" && <Route path="/delivery" element={<ProtectedRoute roles={["admin", "manager", "cashier"]}><Delivery /></ProtectedRoute>} />}
     <Route path="/admin" element={<ProtectedRoute roles={["admin", "manager"]}><Admin /></ProtectedRoute>} />
     <Route path="/admin/categories" element={<ProtectedRoute roles={["admin", "manager"]}><AdminCategories /></ProtectedRoute>} />
     <Route path="/admin/products" element={<ProtectedRoute roles={["admin", "manager"]}><AdminProducts /></ProtectedRoute>} />
