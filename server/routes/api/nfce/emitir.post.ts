@@ -75,7 +75,7 @@ export default defineEventHandler(async (event) => {
     const productIds = [...new Set(itens.map((i: any) => String(i.id || '')).filter(Boolean))];
     let productDataById = new Map<string, any>();
     if (productIds.length) {
-      const products = await sql`SELECT id, codigo, fiscal FROM products WHERE id = ANY(${productIds}::text[])`;
+      const products = await sql`SELECT p.id, NULLIF(btrim(to_jsonb(p)->>'codigo'), '') AS codigo, p.fiscal FROM products p WHERE p.id::text = ANY(${productIds}::text[])`;
       productDataById = new Map(products.map((p: any) => {
         let fiscal = p.fiscal || {};
         if (typeof fiscal === 'string') {

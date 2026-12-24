@@ -19,8 +19,9 @@ export default defineEventHandler(async (event) => {
   const result = await deliveryQuery(`
     UPDATE public.delivery_orders SET order_status = $1, updated_at = NOW()
     WHERE id = $2 AND store_code = $3 AND order_status = $4
+      AND ($1 <> 'out_for_delivery' OR (motoboy_id IS NOT NULL AND motoboy_name IS NOT NULL))
     RETURNING id::text AS id, order_status
   `, [next, id, STORE, expected]);
-  if (!result.rowCount) throw createError({ statusCode: 409, statusMessage: 'Pedido alterado ou indisponivel. Atualize o painel.' });
+  if (!result.rowCount) throw createError({ statusCode: 409, statusMessage: 'Pedido alterado, indisponivel ou sem motoboy. Atualize o painel.' });
   return { success: true, order: result.rows[0] };
 });

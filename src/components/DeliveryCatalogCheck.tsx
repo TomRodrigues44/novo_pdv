@@ -1,0 +1,22 @@
+import {useState} from 'react';
+import {useQuery} from '@tanstack/react-query';
+import {Database,CheckCircle2,AlertTriangle,ChevronDown,RefreshCw} from 'lucide-react';
+import {Button} from '@/components/ui/button';
+interface Mapping {source_name:string;source_category:string;pdv_product_id:string;observed_network:boolean;status:'match'|'missing'|'mismatch'|'inactive';price:string|null;pdv_name:string|null;pdv_category:string|null;fiscal_present:boolean;}
+interface Result {store:string;items:Mapping[];unmapped:{product_name:string;category:string|null;occurrences:number}[];checked_at:string;}
+const label={match:'ID conferido',missing:'ID ausente',mismatch:'Nome/categoria divergente',inactive:'Inativo'};
+const money=(p:string|null)=>p===null?'—':Number(p).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+export default function DeliveryCatalogCheck(){
+ const [open,setOpen]=useState(false);
+ const q=useQuery({queryKey:['delivery-dev-catalog-check'],enabled:open,queryFn:async({signal}):Promise<Result>=>{const r=await fetch('/api/delivery/catalog-check',{credentials:'same-origin',cache:'no-store',signal});if(!r.ok)throw Error('Não foi possível consultar pdv_local. Confira o banco local e o SQL do catálogo.');return r.json();},retry:false,staleTime:0,gcTime:0});
+ const data=q.isError?undefined:q.data,matched=data?.items.filter(i=>i.status==='match').length??0;
+ return <section className="rounded-xl border border-stone-200 bg-white shadow-sm">
+  <button type="button" aria-expanded={open} className="w-full flex items-center justify-between p-4 gap-3 text-left" onClick={()=>setOpen(v=>!v)}><span className="flex items-center gap-2 font-semibold"><Database className="w-5 h-5 text-orange-700"/>Conferência de catálogo PDV</span><ChevronDown className={'w-4 h-4 transition-transform '+(open?'rotate-180':'')}/></button>
+  {open&&<div className="p-4 border-t space-y-4"><div className="flex flex-wrap justify-between items-center gap-2"><p className="text-sm text-stone-600">Loja piloto · somente leitura. Nenhum preço ou estoque alterado.</p><Button variant="outline" size="sm" disabled={q.isFetching} onClick={()=>void q.refetch()}><RefreshCw className="w-4 h-4 mr-1"/>Conferir</Button></div>
+  {q.isFetching&&!data&&<p className="text-sm">Conferindo catálogo...</p>}{q.isError&&<p role="alert" className="text-sm text-red-700">{q.error.message}</p>}
+  {data&&<><div className="grid grid-cols-2 md:grid-cols-4 gap-2">{[{name:'Referências',value:data.items.length},{name:'IDs conferidos',value:matched},{name:'Observados na rede',value:data.items.filter(i=>i.observed_network).length},{name:'Divergências/ausentes',value:data.items.length-matched+data.unmapped.length}].map(m=><div key={m.name} className="p-3 rounded-lg bg-stone-50 border"><p className="text-xs text-stone-600">{m.name}</p><p className="text-xl font-bold">{m.value}</p></div>)}</div>
+  {!!data.unmapped.length&&<div className="bg-amber-50 rounded p-3 text-sm"><strong>Itens importados sem referência:</strong>{data.unmapped.map((i,k)=><p key={k}>{i.product_name} · {i.category??'sem categoria'} ({i.occurrences})</p>)}</div>}
+  <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="bg-stone-100"><tr>{['Produto','ID real','Preço PDV','Conferência','JSON fiscal'].map(v=><th key={v} className="p-2">{v}</th>)}</tr></thead><tbody>{data.items.map(i=><tr key={i.source_category+'|'+i.source_name} className="border-b"><td className="p-2"><div className="font-medium">{i.source_name}</div><p className="text-xs text-stone-500">{i.source_category} · {i.observed_network?'Observado na rede':'Cardápio a conferir'}</p></td><td className="p-2 break-all">{i.pdv_product_id}</td><td className="p-2 whitespace-nowrap">{money(i.price)}</td><td className="p-2"><span className={'flex items-center gap-1 '+(i.status==='match'?'text-emerald-800':'text-red-700')}>{i.status==='match'?<CheckCircle2 className="w-4 h-4 shrink-0"/>:<AlertTriangle className="w-4 h-4 shrink-0"/>}{label[i.status]}</span>{i.status==='mismatch'&&<p>{i.pdv_name} · {i.pdv_category}</p>}</td><td className="p-2">{i.fiscal_present?'Presente':'Ausente/vazio'}</td></tr>)}</tbody></table></div><p className="text-xs text-stone-500">Presença de JSON fiscal não comprova validade tributária. Referências candidatas precisam ser confirmadas nos cardápios; União e Raiar do Sol ainda dependem da conferência de seus PDVs locais. O caixa fictício mantém seus produtos de teste.</p></>}
+  </div>}
+ </section>;
+}

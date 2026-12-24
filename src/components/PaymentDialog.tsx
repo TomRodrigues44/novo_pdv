@@ -27,12 +27,13 @@ interface PaymentDialogProps {
   onClose: () => void;
   total: number;
   freight: number;
-  cartItems: CartItem[];
+  cartItems: (Pick<CartItem, 'id' | 'name' | 'price' | 'quantity'> & { flavors?: string[] })[];
+  simulation?: boolean;
   customerId: string | null;
   onPaymentConfirm: (payments: PaymentMethod[]) => void;
 }
 
-export const PaymentDialog = ({ open, onClose, total, freight, cartItems, customerId, onPaymentConfirm }: PaymentDialogProps) => {
+export const PaymentDialog = ({ open, onClose, total, freight, cartItems, customerId, onPaymentConfirm, simulation = false }: PaymentDialogProps) => {
   const [payments, setPayments] = useState<PaymentMethod[]>([]);
   const [selectedType, setSelectedType] = useState<"debit" | "credit" | "pix" | "cash">("debit");
   const [amount, setAmount] = useState("");
@@ -43,11 +44,12 @@ export const PaymentDialog = ({ open, onClose, total, freight, cartItems, custom
   // Ex.: recebeu R$ 50,00 para quitar R$ 48,75 => pagamento líquido R$ 48,75.
   const totalPaid = payments.reduce((sum, p) => sum + p.amount - (p.change || 0), 0);
   const remaining = total - totalPaid;
-  const isComplete = remaining <= 0.01;
+  const isComplete = simulation ? Math.round(remaining * 100) === 0 : remaining <= 0.01;
 
   const addPayment = () => {
     const paymentAmount = parseFloat(amount);
     if (!paymentAmount || paymentAmount <= 0) return;
+    if (simulation && (!Number.isFinite(paymentAmount) || Math.abs(paymentAmount * 100 - Math.round(paymentAmount * 100)) > 0.0002 || (selectedType !== "cash" && Math.round(paymentAmount * 100) > Math.round(remaining * 100)))) return;
 
     const newPayment: PaymentMethod = {
       id: `pay-${Date.now()}`,
@@ -146,7 +148,7 @@ export const PaymentDialog = ({ open, onClose, total, freight, cartItems, custom
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className="max-w-4xl max-h-[95vh] p-0 overflow-hidden flex flex-col">
         <DialogHeader className="px-6 py-4 border-b">
-          <DialogTitle className="text-2xl">Pagamento</DialogTitle>
+          <DialogTitle className="text-2xl">{simulation ? "Pagamento — simulação Delivery" : "Pagamento"}</DialogTitle>
         </DialogHeader>
 
         <div className="flex-1 overflow-y-auto p-6">
@@ -352,7 +354,7 @@ export const PaymentDialog = ({ open, onClose, total, freight, cartItems, custom
                   <Button
                     onClick={addPayment}
                     className="w-full bg-orange-600 hover:bg-orange-700 text-lg py-3"
-                    disabled={!amount || parseFloat(amount) <= 0}
+                    disabled={!amount || parseFloat(amount) <= 0 || (simulation && selectedType !== "cash" && Math.round(Number(amount)*100) > Math.round(remaining*100))}
                   >
                     <Plus className="mr-2 h-5 w-5" />
                     Adicionar Pagamento

@@ -8,8 +8,12 @@ export interface DeliveryOrder {
   subtotal: string; delivery_fee: string; total: string; payment_method: string;
   cash_change_for: string | null; payment_status: string; order_status: OrderStatus;
   print_status: string | null; print_attempts: number | null;
+  motoboy_id: string | null; motoboy_name: string | null; motoboy_assigned_at: string | null;
+  settlement_preview: {type:string; amount_cents:number; change_cents:number; net_cents:number}[] | null; settlement_preview_at:string | null;
+  finance_test_sale_id:number | null; finance_test_daily_number:number | null; finance_test_at:string | null;
+  document_test_type:'quote'|'fiscal'|null; document_test_at:string|null;
   source_created_at: string; received_at: string; updated_at: string;
-  items: { id: string; product_name: string; quantity: number; unit_price: string; flavors: string[] }[];
+  items: { id: string; product_name: string; category?:string|null; quantity: number; unit_price: string; flavors: string[] }[];
 }
 interface DeliveryResponse { store: string; orders: DeliveryOrder[]; checked_at: string; }
 const KEY = ['delivery-dev-orders'] as const;
@@ -21,7 +25,7 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
       401: 'Sessão encerrada. Entre novamente no PDV.',
       403: 'Seu perfil não possui acesso ao Delivery.',
       404: 'Módulo de testes desativado no servidor.',
-      409: 'Pedido alterado em outra tela. Atualize e tente novamente.',
+      409: 'Pedido alterado em outra tela ou sem motoboy. Atualize e tente novamente.',
       503: 'Banco de desenvolvimento indisponível. Confira a conexão.',
     };
     throw Object.assign(new Error(messages[response.status] || 'Não foi possível concluir a operação.'), { status: response.status });

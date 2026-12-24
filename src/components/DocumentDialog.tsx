@@ -80,17 +80,18 @@ interface DocumentDialogProps {
   onClose: () => void;
   onGenerateDocument: (type: 'quote' | 'fiscal') => void;
   isEmitting: boolean;
+  simulation?: boolean;
 }
 
-export function DocumentDialog({ open, onClose, onGenerateDocument, isEmitting }: DocumentDialogProps) {
+export function DocumentDialog({ open, onClose, onGenerateDocument, isEmitting, simulation = false }: DocumentDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Gerar Documento</DialogTitle>
+          <DialogTitle>{simulation ? "Gerar Documento — teste Delivery" : "Gerar Documento"}</DialogTitle>
         </DialogHeader>
         <div className="py-4 text-center">
-          <p>Escolha o tipo de documento para esta venda.</p>
+          <p>{simulation ? "Escolha o tipo de documento de teste. Nenhum cupom fiscal será emitido." : "Escolha o tipo de documento para esta venda."}</p>
         </div>
         <DialogFooter className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <Button
@@ -134,20 +135,22 @@ interface ReceiptDialogProps {
   nfceData: NfceData | null;
   delivery?: DeliveryData | null;
   customer?: CustomerData | null;
+  simulation?: boolean;
+  simulationOrderNumber?: number;
 }
 
-export function ReceiptDialog({ open, onClose, total, freight, cartItems, payments, documentType, saleId, nfceData, delivery, customer }: ReceiptDialogProps) {
+export function ReceiptDialog({ open, onClose, total, freight, cartItems, payments, documentType, saleId, nfceData, delivery, customer, simulation = false, simulationOrderNumber }: ReceiptDialogProps) {
   const [companyConfig, setCompanyConfig] = useState<CompanyConfig | null>(null);
   const printRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (open) {
+    if (open && !simulation) {
       fetch('/api/fiscal/company-config')
         .then(res => res.json())
         .then(data => setCompanyConfig(data))
         .catch(err => console.error("Failed to fetch company config:", err));
     }
-  }, [open]);
+  }, [open, simulation]);
 
   const handlePrint = useReactToPrint({
     contentRef: printRef,
@@ -167,9 +170,9 @@ export function ReceiptDialog({ open, onClose, total, freight, cartItems, paymen
     return phone;
   }
 
-  const isNfceAuthorized = documentType === 'fiscal' && nfceData && nfceData.status === 'autorizada';
+  const isNfceAuthorized = !simulation && documentType === 'fiscal' && nfceData && nfceData.status === 'autorizada';
   const isBudget = documentType === 'quote' || !isNfceAuthorized;
-  const title = isBudget ? 'Orçamento / Comprovante' : 'NFC-e Autorizada';
+  const title = simulation ? (documentType === 'fiscal' ? 'Prévia fiscal — teste' : 'Orçamento — teste') : isBudget ? 'Orçamento / Comprovante' : 'NFC-e Autorizada';
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
@@ -179,14 +182,15 @@ export function ReceiptDialog({ open, onClose, total, freight, cartItems, paymen
         </DialogHeader>
         <div ref={printRef} className="p-4 font-mono text-xs bg-white text-black">
           <div className="text-center mb-2">
-            <h2 className="font-bold text-sm">{companyConfig?.nome_fantasia || 'Carregando...'}</h2>
+            <h2 className="font-bold text-sm">{simulation ? 'EMPÓRIO DAS COXINHAS — TESTE' : companyConfig?.nome_fantasia || 'Carregando...'}</h2>
             {isBudget && <p className="font-bold">** SEM VALOR FISCAL **</p>}
+            {simulation && <p className="font-bold text-red-700">SIMULAÇÃO — NENHUMA NFC-e EMITIDA<br/>Pedido Delivery #{simulationOrderNumber}</p>}
             {isNfceAuthorized && <p className="font-bold">DANFE NFC-e - Cupom Fiscal Eletrônico</p>}
-            <p>{`${companyConfig?.logradouro || ''}, ${companyConfig?.numero || ''}`}</p>
+            {!simulation && <><p>{`${companyConfig?.logradouro || ''}, ${companyConfig?.numero || ''}`}</p>
             <p>{`${companyConfig?.bairro || ''} - ${companyConfig?.municipio || ''}/${companyConfig?.uf || ''}`}</p>
             <p>{formatPhone(companyConfig?.telefone)}</p>
             <p>CNPJ: {formatCnpj(companyConfig?.cnpj)}</p>
-            <p>IE: {companyConfig?.inscricao_estadual || ''}</p>
+            <p>IE: {companyConfig?.inscricao_estadual || ''}</p></>}
           </div>
 
           <hr className="border-dashed border-black my-2" />
@@ -286,6 +290,7 @@ export function ReceiptDialog({ open, onClose, total, freight, cartItems, paymen
 
           <hr className="border-dashed border-black my-2" />
 
+          {simulation && <div className="space-y-1 mb-2">{payments.map((p,i)=><div key={i} className="flex justify-between"><span>{paymentTypeMap[p.type]||p.type}</span><span>R$ {p.amount.toFixed(2)}</span></div>)}</div>}
           {delivery && (
             <>
               <div className="mb-2">
@@ -334,7 +339,7 @@ export function ReceiptDialog({ open, onClose, total, freight, cartItems, paymen
           )}
         </div>
         <DialogFooter>
-          <Button onClick={handlePrint}>Imprimir</Button>
+          <Button onClick={handlePrint} disabled={simulation}>{simulation ? "Impressão desativada no teste" : "Imprimir"}</Button>
           <Button variant="secondary" onClick={onClose}>Fechar</Button>
         </DialogFooter>
       </DialogContent>
