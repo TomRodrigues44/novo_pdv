@@ -8,7 +8,7 @@ const label={match:'ID conferido',missing:'ID ausente',mismatch:'Nome/categoria 
 const money=(p:string|null)=>p===null?'—':Number(p).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 export default function DeliveryCatalogCheck(){
  const [open,setOpen]=useState(false);
- const q=useQuery({queryKey:['delivery-dev-catalog-check'],enabled:open,queryFn:async({signal}):Promise<Result>=>{const r=await fetch('/api/delivery/catalog-check',{credentials:'same-origin',cache:'no-store',signal});if(!r.ok)throw Error('Não foi possível consultar pdv_local. Confira o banco local e o SQL do catálogo.');return r.json();},retry:false,staleTime:0,gcTime:0});
+ const q=useQuery({queryKey:['delivery-dev-catalog-check'],enabled:open,queryFn:async({signal}):Promise<Result>=>{const r=await fetch('/api/delivery/catalog-check',{credentials:'same-origin',cache:'no-store',signal});if(!r.ok)throw Error('Não foi possível consultar o catálogo de teste. Confira a base local emporio_pdv_app_dev e o SQL do catálogo.');return r.json();},retry:false,staleTime:0,gcTime:0});
  const data=q.isError?undefined:q.data,matched=data?.items.filter(i=>i.status==='match').length??0;
  return <section className="rounded-xl border border-stone-200 bg-white shadow-sm">
   <button type="button" aria-expanded={open} className="w-full flex items-center justify-between p-4 gap-3 text-left" onClick={()=>setOpen(v=>!v)}><span className="flex items-center gap-2 font-semibold"><Database className="w-5 h-5 text-orange-700"/>Conferência de catálogo PDV</span><ChevronDown className={'w-4 h-4 transition-transform '+(open?'rotate-180':'')}/></button>

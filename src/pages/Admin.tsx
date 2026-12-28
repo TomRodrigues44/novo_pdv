@@ -1,3 +1,4 @@
+import AdminChannelComparison from "@/components/AdminChannelComparison";
 import { useAdmin } from "@/hooks/use-admin";
 import AdminSidebar from "@/components/AdminSidebar";
 import {
@@ -71,6 +72,10 @@ const Admin = () => {
             </Card>
           ))}
         </div>
+
+        {import.meta.env.DEV && import.meta.env.VITE_EMPORIO_DELIVERY_DEV === "1" && (
+          <AdminChannelComparison />
+        )}
 
         {/* Low Stock Alert */}
         {lowStockProducts.length > 0 && (

@@ -1,3 +1,4 @@
+import { requireDeliveryCheckTarget } from '../lib/delivery-check';
 import { getRequestPath } from 'h3';
 import { getSessionUser, type UserRole } from '../lib/auth';
 
@@ -56,6 +57,11 @@ export default defineEventHandler(async (event) => {
   const path = requestPath.split('?')[0];
 
   if (!path.startsWith('/api/') || publicRoutes.has(path)) return;
+
+  // A sessão também consulta o banco da interface.
+  if (/^\/api\/delivery\/(catalog-check|xml-check|channels)\/?$/i.test(path)) {
+    requireDeliveryCheckTarget();
+  }
 
   const user = await getSessionUser(event);
 

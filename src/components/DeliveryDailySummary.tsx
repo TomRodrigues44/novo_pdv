@@ -57,12 +57,12 @@ export default function DeliveryDailySummary() {
     </div>
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-sm">
       <div className="flex flex-wrap justify-between gap-2 rounded-lg bg-stone-100 p-3"><span className="text-stone-600">Produtos (sem taxa)</span><strong>{s ? money(s.subtotal) : '—'}</strong></div>
-      <div className="flex flex-wrap justify-between gap-2 rounded-lg bg-emerald-50 p-3"><span className="text-emerald-800">Marcado como pago</span><strong className="text-emerald-900">{s ? money(s.paid_total) : '—'}</strong></div>
-      <div className="flex flex-wrap justify-between gap-2 rounded-lg bg-amber-50 p-3"><span className="text-amber-800">Pagamento pendente</span><strong className="text-amber-900">{s ? money(s.pending_total) : '—'}</strong></div>
+      <div className="flex flex-wrap justify-between gap-2 rounded-lg bg-emerald-50 p-3"><span className="text-emerald-800">Pago na origem</span><strong className="text-emerald-900">{s ? money(s.paid_total) : '—'}</strong></div>
+      <div className="flex flex-wrap justify-between gap-2 rounded-lg bg-amber-50 p-3"><span className="text-amber-800">Pendente na origem</span><strong className="text-amber-900">{s ? money(s.pending_total) : '—'}</strong></div>
     </div>
     <p className="text-xs text-stone-500 leading-relaxed">
       Pedidos não cancelados pela data original, incluindo entregues. O valor dos pedidos inclui a taxa de entrega e não representa saldo do caixa.
-      {s && <> Cancelados: {s.cancelled_count}. Estornados entre pedidos não cancelados: {money(s.refunded_total)}.</>}
+      {s && <> Cancelados: {s.cancelled_count}. Estornados na origem entre pedidos não cancelados: {money(s.refunded_total)}.</>}
     </p>
   </section>;
 }

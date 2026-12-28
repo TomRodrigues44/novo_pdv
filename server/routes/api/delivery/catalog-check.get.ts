@@ -1,14 +1,15 @@
+import { requireDeliveryCheckTarget, requireDeliveryReadOnly } from '../../../lib/delivery-check';
 import { setResponseHeader } from 'h3';
 import { authorizeDelivery, deliveryQuery, STORE } from '../../../lib/delivery-dev';
 import { sql } from '../../../utils/db';
 
 export default defineEventHandler(async event=>{
- authorizeDelivery(event);setResponseHeader(event,'Cache-Control','no-store');
+ authorizeDelivery(event);
+ requireDeliveryCheckTarget();
+ setResponseHeader(event,'Cache-Control','no-store');
  const {rows:reference}=await deliveryQuery('SELECT source_name,source_category,pdv_product_id,observed_network FROM public.delivery_catalog_reference WHERE store_code=$1 ORDER BY source_category,source_name',[STORE]);
  const products=await sql.transaction(async tx=>{
-  await tx.query('SET TRANSACTION READ ONLY');
-  const [target]=await tx`SELECT current_database() AS db,host(inet_server_addr()) AS host`;
-  if(target?.db!=='pdv_local'||!['::1','127.0.0.1'].includes(target?.host))throw createError({statusCode:409,statusMessage:'A conferencia exige pdv_local local.'});
+  await requireDeliveryReadOnly(tx);
   return await tx`SELECT id::text AS id,name,category,price::text AS price,available,COALESCE(jsonb_typeof(fiscal)='object' AND fiscal<>'{}'::jsonb,false) AS fiscal_present FROM public.products`;
  });
  const byId=new Map(products.map(p=>[String(p.id),p]));

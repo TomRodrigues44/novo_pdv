@@ -1,3 +1,4 @@
+import { requireDeliveryCheckTarget, requireDeliveryReadOnly } from '../../../lib/delivery-check';
 import {getHeader,readBody,setResponseHeader} from 'h3';
 import {authorizeDelivery,deliveryQuery,STORE} from '../../../lib/delivery-dev';
 import {sql} from '../../../utils/db';
@@ -6,7 +7,9 @@ import {generateNfceXml} from '../../../lib/nfce/generator';
 import {checkXml} from '../../../lib/delivery-xml-check.mjs';
 
 export default defineEventHandler(async event=>{
- authorizeDelivery(event);setResponseHeader(event,'Cache-Control','no-store');
+ authorizeDelivery(event);
+ requireDeliveryCheckTarget();
+ setResponseHeader(event,'Cache-Control','no-store');
  if(!getHeader(event,'content-type')?.toLowerCase().startsWith('application/json'))throw createError({statusCode:415,statusMessage:'Use application/json.'});
  const {id}=await readBody(event)??{};
  if(typeof id!=='string'||!(/^[1-9][0-9]{0,18}$/).test(id)||BigInt(id)>9223372036854775807n)throw createError({statusCode:400,statusMessage:'Pedido invalido.'});
@@ -17,9 +20,7 @@ export default defineEventHandler(async event=>{
  const {rows:maps}=await deliveryQuery('SELECT source_name,source_category,pdv_product_id FROM public.delivery_catalog_reference WHERE store_code=$1 AND observed_network IS TRUE',[STORE]);
  const mapped=order.items.map(i=>{const m=maps.find(r=>r.source_name===i.name&&r.source_category===i.category);if(!m)throw createError({statusCode:409,statusMessage:'Item sem referencia conferida no catalogo.'});return {...i,id:String(m.pdv_product_id)};});
  const {config,products}=await sql.transaction(async tx=>{
-  await tx.query('SET TRANSACTION READ ONLY');
-  const [target]=await tx`SELECT current_database() AS db,host(inet_server_addr()) AS host`;
-  if(target?.db!=='pdv_local'||!['::1','127.0.0.1'].includes(target?.host))throw createError({statusCode:409,statusMessage:'Conferencia exige pdv_local local.'});
+  await requireDeliveryReadOnly(tx);
   // Somente campos utilizados pelo gerador. Sem certificado, CSC, senha ou numeração atual.
   const [cfg]=await tx`SELECT jsonb_build_object('cnpj',to_jsonb(c)->>'cnpj','razao_social',to_jsonb(c)->>'razao_social','nome_fantasia',to_jsonb(c)->>'nome_fantasia','inscricao_estadual',to_jsonb(c)->>'inscricao_estadual','inscricao_municipal',to_jsonb(c)->>'inscricao_municipal','crt',to_jsonb(c)->>'crt','cep',to_jsonb(c)->>'cep','logradouro',to_jsonb(c)->>'logradouro','numero',to_jsonb(c)->>'numero','complemento',to_jsonb(c)->>'complemento','bairro',to_jsonb(c)->>'bairro','municipio',to_jsonb(c)->>'municipio','uf',to_jsonb(c)->>'uf','telefone',to_jsonb(c)->>'telefone','ambiente',to_jsonb(c)->>'ambiente') AS config FROM public.company_fiscal_config c ORDER BY created_at DESC LIMIT 1`;
   if(cfg?.config?.ambiente!=='homologacao')throw createError({statusCode:409,statusMessage:'Configure homologacao antes do teste local.'});

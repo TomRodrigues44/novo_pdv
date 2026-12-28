@@ -45,3 +45,10 @@ next-env.d.ts
 .nitro/
 .dyad/screenshot/
 .dyad/
+
+# Apenas modelos sem credenciais na raiz
+!/.env.example
+!/.env.local.example
+*.pfx
+*.p12
+*.key

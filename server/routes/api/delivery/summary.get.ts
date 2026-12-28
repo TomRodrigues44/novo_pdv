@@ -1,3 +1,4 @@
+import { channelMetrics } from '../../../lib/delivery-channel-metrics.mjs';
 import { setResponseHeader } from 'h3';
 import { authorizeDelivery, deliveryQuery, STORE } from '../../../lib/delivery-dev';
 
@@ -17,6 +18,9 @@ export default defineEventHandler(async (event) => {
       COALESCE(SUM(o.subtotal) FILTER (WHERE o.order_status <> 'cancelled'), 0)::text AS subtotal,
       COALESCE(SUM(o.delivery_fee) FILTER (WHERE o.order_status <> 'cancelled'), 0)::text AS delivery_fees,
       COALESCE(ROUND(AVG(o.total) FILTER (WHERE o.order_status <> 'cancelled'), 2), 0)::text AS average_ticket,
+      COALESCE(jsonb_agg(jsonb_build_object('id', o.finance_test_sale_id::text, 'total', o.total::text))
+        FILTER (WHERE o.order_status = 'delivered' AND o.finance_test_sale_id IS NOT NULL),
+        '[]'::jsonb) AS test_sales,
       COALESCE(SUM(o.total) FILTER (WHERE o.order_status <> 'cancelled' AND o.payment_status = 'paid'), 0)::text AS paid_total,
       COALESCE(SUM(o.total) FILTER (WHERE o.order_status <> 'cancelled' AND o.payment_status = 'pending'), 0)::text AS pending_total,
       COALESCE(SUM(o.total) FILTER (WHERE o.order_status <> 'cancelled' AND o.payment_status = 'refunded'), 0)::text AS refunded_total
@@ -26,5 +30,14 @@ export default defineEventHandler(async (event) => {
       AND o.source_created_at < ((b.day + 1)::timestamp AT TIME ZONE 'America/Boa_Vista')
     GROUP BY b.day
   `, [STORE]);
-  return { store: STORE, summary: rows[0], checked_at: new Date().toISOString() };
+  const { test_sales, ...summary } = rows[0];
+  const delivery = channelMetrics(test_sales);
+  return {
+    store: STORE,
+    summary: {
+      ...summary,
+      test_sales_total: delivery?.total ?? null,
+    },
+    checked_at: new Date().toISOString(),
+  };
 });

@@ -185,7 +185,7 @@ function OrderCard({ order: o, busy, enabled, onAdvance, onDocument }: { order: 
         <div className="flex justify-between gap-2"><span className="text-stone-500">Subtotal</span><span>{brl(o.subtotal)}</span></div>
         <div className="flex justify-between gap-2"><span className="text-stone-500">Entrega · {o.neighborhood}</span><span>{brl(o.delivery_fee)}</span></div>
         <div className="flex justify-between gap-2 font-bold"><span>Total</span><span>{brl(o.total)}</span></div>
-        <div className="flex justify-between gap-2 flex-wrap"><span>Solicitado: {PAYMENT[o.payment_method] ?? o.payment_method}</span><span className={'rounded-full px-2 py-0.5 text-xs font-medium ' + (o.payment_status === 'paid' ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-900')}>{PAY_STATUS[o.payment_status] ?? o.payment_status}</span></div>
+        <div className="flex justify-between gap-2 flex-wrap"><span>Solicitado: {PAYMENT[o.payment_method] ?? o.payment_method}</span><span className={'rounded-full px-2 py-0.5 text-xs font-medium ' + (o.payment_status === 'paid' ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-900')}>Pagamento na origem · {PAY_STATUS[o.payment_status] ?? o.payment_status}</span></div>
         {o.cash_change_for != null && <div className="flex justify-between gap-2 text-stone-600"><span>Troco para {brl(o.cash_change_for)}</span><span>{brl(Number(o.cash_change_for)-Number(o.total))}</span></div>}
       </section>
     </div>
