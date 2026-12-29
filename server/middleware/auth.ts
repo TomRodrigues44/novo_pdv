@@ -1,6 +1,7 @@
-import { requireDeliveryCheckTarget } from '../lib/delivery-check';
+import { sql } from '../utils/db';
+import { requireDeliveryReadOnly, requireDeliveryCheckTarget } from '../lib/delivery-check';
 import { getRequestPath } from 'h3';
-import { getSessionUser, type UserRole } from '../lib/auth';
+import { getSessionUser, readSessionUser, type UserRole } from '../lib/auth';
 
 const publicRoutes = new Set([
   '/api/auth/status',
@@ -63,7 +64,33 @@ export default defineEventHandler(async (event) => {
     requireDeliveryCheckTarget();
   }
 
-  const user = await getSessionUser(event);
+  const integration = /^\/api\/delivery\/integration-test\/?$/i.test(path);
+  if (integration) {
+    requireDeliveryCheckTarget();
+    const req = event.node.req;
+    const { host, origin } = req.headers;
+    const peer = req.socket.remoteAddress;
+    let local = !!peer && ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(peer);
+    // Nitro dev forwards via IPC. Only Vite can redeem a live, single-use ticket.
+    const ticket = req.headers['x-panel-ticket'];
+    if (!peer && typeof ticket === 'string' && /^[a-f0-9-]{36}$/.test(ticket)) {
+      local = await fetch('http://127.0.0.1:8080/__panel_consume', {
+        method: 'POST', headers: { 'x-panel-ticket': ticket },
+        redirect: 'error', signal: AbortSignal.timeout(1500),
+      }).then(response => response.status === 204).catch(() => false);
+    }
+    if (!local || !host || !/^(127[.]0[.]0[.]1|localhost):(3000|8080)$/.test(host)
+        || !origin || !/^http:\/\/(127[.]0[.]0[.]1|localhost):8080$/.test(origin)) {
+      throw createError({ statusCode: 403, statusMessage: 'Somente painel local.' });
+    }
+    event.context.localPanel = true;
+  }
+  const user = integration
+    ? await sql.transaction(async tx => {
+        await requireDeliveryReadOnly(tx);
+        return readSessionUser(event, tx);
+      })
+    : await getSessionUser(event);
 
   if (!user) {
     throw createError({

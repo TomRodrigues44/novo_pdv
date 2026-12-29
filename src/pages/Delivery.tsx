@@ -1,3 +1,4 @@
+import DeliveryPersistentTest from '@/components/DeliveryPersistentTest';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Bike, Bell, BellOff, CheckCircle2, ChefHat, Clock3, MapPin, Phone, Printer, RefreshCw, Search, ShoppingBag, AlertTriangle, PackageCheck, Volume2, Settings2, Play } from 'lucide-react';
@@ -9,6 +10,7 @@ import DeliverySettlementPreview from '@/components/DeliverySettlementPreview';
 import DeliveryDocumentTest from '@/components/DeliveryDocumentTest';
 type DisplayStage = OrderStatus | 'awaiting_settlement';
 const stage = (o: DeliveryOrder): DisplayStage => o.order_status === 'delivered' && !o.finance_test_sale_id ? 'awaiting_settlement' : o.order_status;
+import DeliveryIntegrationTest from '@/components/DeliveryIntegrationTest';
 import DeliveryDailySummary from '@/components/DeliveryDailySummary';
 import DeliveryCatalogCheck from '@/components/DeliveryCatalogCheck';
 import { toast } from 'sonner';
@@ -387,6 +389,8 @@ export default function Delivery() {
       {query.isError && <div role="alert" className="p-4 border border-red-200 bg-red-50 text-red-800 rounded-xl flex gap-2"><AlertTriangle className="w-5 h-5 shrink-0"/><div>{query.error.message}{query.data && !denied && <p className="text-sm mt-1">Exibindo a última leitura disponível; alterações bloqueadas até a reconexão.</p>}</div></div>}
       <DeliveryDailySummary />
       <DeliveryCatalogCheck />
+      {import.meta.env.DEV && import.meta.env.VITE_EMPORIO_DELIVERY_DEV === '1' &&
+        (user?.role === 'admin' || user?.role === 'manager') && <><DeliveryPersistentTest /><DeliveryIntegrationTest /></>}
       <section className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">{metrics.map(m => {
         const theme = STAGE_THEME[m.filter];
         return <button type="button" key={m.filter} aria-pressed={filter === m.filter} onClick={() => setFilter(m.filter)} className={'text-left rounded-xl border p-4 transition-colors focus-visible:outline-none focus-visible:ring-2 ' + theme.metric + ' ' + (filter === m.filter ? 'ring-2 ' + theme.ring : '')}>

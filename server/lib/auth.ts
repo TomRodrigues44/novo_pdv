@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import type { H3Event } from 'h3';
 import { getCookie, setCookie } from 'h3';
-import { sql } from '../utils/db';
+import { sql, type SqlQueryClient } from '../utils/db';
 
 export type UserRole = 'admin' | 'manager' | 'cashier';
 
@@ -107,10 +107,14 @@ export async function createSession(event: H3Event, userId: string) {
 
 export async function getSessionUser(event: H3Event): Promise<AuthUser | null> {
   await ensureAuthSchema();
+  return readSessionUser(event, sql);
+}
+
+export async function readSessionUser(event: H3Event, query: SqlQueryClient): Promise<AuthUser | null> {
   const sessionId = getCookie(event, SESSION_COOKIE);
   if (!sessionId) return null;
 
-  const result = await sql`
+  const result = await query`
     SELECT u.id, u.name, u.username, u.role, u.active
     FROM app_sessions s
     INNER JOIN app_users u ON u.id = s.user_id

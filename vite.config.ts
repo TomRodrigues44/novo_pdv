@@ -1,3 +1,4 @@
+import { panelGate } from './scripts/delivery-panel-proxy.mjs';
 import { defineConfig } from 'vite';
 import dyadComponentTagger from '@dyad-sh/react-vite-component-tagger';
 import react from '@vitejs/plugin-react-swc';
@@ -25,7 +26,7 @@ export default defineConfig(() => ({
       },
     },
   },
-  plugins: [dyadComponentTagger(), react()],
+  plugins: [{ name: 'delivery-local-gate', apply: 'serve', configureServer(server) { server.middlewares.use(panelGate()); } }, dyadComponentTagger(), react()],
   resolve: {
     dedupe: ['react', 'react-dom'],
     alias: {
