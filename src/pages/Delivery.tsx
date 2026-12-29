@@ -1,3 +1,4 @@
+import DeliveryCancellation from '@/components/DeliveryCancellation';
 import DeliveryPersistentTest from '@/components/DeliveryPersistentTest';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -162,6 +163,7 @@ const numeral = (s: string) => s.replace(/\D/g, '');
 const active = (s: DisplayStage) => s !== 'delivered' && s !== 'cancelled';
 
 function OrderCard({ order: o, busy, enabled, onAdvance, onDocument }: { order: DeliveryOrder; busy: boolean; enabled: boolean; onAdvance: (o: DeliveryOrder) => void; onDocument:(id:string)=>void }) {
+  const [confirming,setConfirming] = useState(false);
   const theme = STAGE_THEME[stage(o)];
   return <article className={'border rounded-2xl shadow-sm overflow-hidden flex flex-col transition-colors duration-300 ' + theme.card}>
     <div className={'p-5 border-b flex items-start justify-between gap-3 transition-colors ' + theme.header}>
@@ -191,10 +193,11 @@ function OrderCard({ order: o, busy, enabled, onAdvance, onDocument }: { order: 
         {o.cash_change_for != null && <div className="flex justify-between gap-2 text-stone-600"><span>Troco para {brl(o.cash_change_for)}</span><span>{brl(Number(o.cash_change_for)-Number(o.total))}</span></div>}
       </section>
     </div>
-    <div className="px-5 pb-4"><DeliveryMotoboyAssignment order={o} disabled={busy || !enabled}/></div>
+    <div className="px-5 pb-4"><DeliveryMotoboyAssignment order={o} disabled={busy || !enabled || confirming || o.order_status === 'cancelled'}/></div>
     <div className={'border-t p-4 space-y-3 transition-colors ' + theme.footer}>
-      <div className="flex items-center gap-2 text-xs text-stone-600"><Printer className="w-4 h-4"/>{o.print_status ? PRINT[o.print_status] ?? o.print_status : 'Sem tarefa de impressão'}{o.print_attempts != null && <span>· {o.print_attempts} tentativa(s)</span>}</div>
-      {NEXT[o.order_status] && <Button className={'w-full font-semibold transition-colors ' + theme.button} disabled={busy || !enabled || (o.order_status === 'ready' && !o.motoboy_id)} onClick={() => onAdvance(o)}>{ACTION[o.order_status]}</Button>}
+      <div className="flex items-center gap-2 text-xs text-stone-600"><Printer className="w-4 h-4"/>{o.print_status === 'blocked' ? 'Impressão bloqueada' : o.print_status ? PRINT[o.print_status] ?? o.print_status : 'Sem tarefa de impressão'}{o.print_attempts != null && <span>· {o.print_attempts} tentativa(s)</span>}</div>
+      {NEXT[o.order_status] && <Button className={'w-full font-semibold transition-colors ' + theme.button} disabled={busy || confirming || !enabled || (o.order_status === 'ready' && !o.motoboy_id)} onClick={() => onAdvance(o)}>{ACTION[o.order_status]}</Button>}
+      <DeliveryCancellation order={o} disabled={busy || !enabled} onConfirming={setConfirming}/>
       {o.order_status === 'delivered' && <DeliverySettlementPreview order={o} disabled={busy || !enabled} onDocument={onDocument}/>}
     </div>
   </article>;
@@ -403,7 +406,7 @@ export default function Delivery() {
         <Button variant="outline" disabled={query.isFetching} onClick={()=>void query.refetch()}><RefreshCw className={'w-4 h-4 mr-2 '+(query.isFetching?'animate-spin':'')}/>Atualizar</Button>
       </section>
       <div className="flex justify-between items-center"><h2 className="font-semibold text-lg">{filter === 'active' ? 'Pedidos ativos' : filter === 'all' ? 'Pedidos' : STATUS[filter]}</h2><span className="text-sm text-stone-500">{query.data && !denied ? visible.length + ' pedido(s)' : ''}</span></div>
-      {query.isLoading ? <div className="text-center py-16 text-stone-500">Carregando pedidos do PostgreSQL...</div> : !denied && query.data && visible.length === 0 ? <div className="bg-white border border-stone-200 rounded-xl text-center py-16 text-stone-500"><ShoppingBag className="mx-auto w-9 h-9 mb-3 text-stone-400"/>Nenhum pedido neste filtro.</div> : <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">{visible.map(o=><OrderCard key={o.id} order={o} busy={mutation.isPending} enabled={!query.isError} onAdvance={advance} onDocument={setDocumentOrder}/>)}</div>}
+      {query.isLoading ? <div className="text-center py-16 text-stone-500">Carregando pedidos do PostgreSQL...</div> : !denied && query.data && visible.length === 0 ? <div className="bg-white border border-stone-200 rounded-xl text-center py-16 text-stone-500"><ShoppingBag className="mx-auto w-9 h-9 mb-3 text-stone-400"/>Nenhum pedido neste filtro.</div> : <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">{visible.map(o=><OrderCard key={o.id+":"+o.revision} order={o} busy={mutation.isPending} enabled={!query.isError} onAdvance={advance} onDocument={setDocumentOrder}/>)}</div>}
     </div>
     {chosenDocumentOrder && <DeliveryDocumentTest key={chosenDocumentOrder.id} order={chosenDocumentOrder} disabled={query.isError} onClose={()=>setDocumentOrder(null)}/>}
   </main>;

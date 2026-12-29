@@ -86,7 +86,22 @@ export async function isolatedPg(run, panel = false, persistent = false) {
       await admin.query('CREATE DATABASE emporio_delivery_dev');
     }
     }
-    await run(pool, port, fresh);
+    async function restoreLab(){
+      if(panel || persistent || port===55476) throw Error('Disposable only');
+      const copies=[];
+      for(const [name,destination] of [['emporio_delivery_dev','restore_orders'],['emporio_delivery_finance_dev','restore_pdv']]){
+        const args=['-w','-h',host,'-p',String(port),'-U','fixture'];
+        const file=join(dir,destination+'.dump');
+        const invoke=(tool,extra)=>execFileSync(join(bin,tool+'.exe'),[...args,...extra],{
+          env:{...env,PGPASSWORD:password},windowsHide:true,timeout:45000,stdio:'ignore'});
+        invoke('pg_dump',['-Fc','-f',file,'-d',name]);
+        await admin.query('CREATE DATABASE '+destination);
+        invoke('pg_restore',['--single-transaction','--exit-on-error','-d',destination,file]);
+        copies.push(pool(destination));
+      }
+      return copies;
+    }
+    await run(pool,port,fresh,restoreLab);
   } finally {
     if (secret.listening) secret.close();
     await Promise.all(pools.map(p => p.end()));

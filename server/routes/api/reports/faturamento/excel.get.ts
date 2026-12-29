@@ -1,3 +1,4 @@
+import { monthlySales } from '../../../../lib/monthly-sales.mjs';
 import { sql } from '../../../../utils/db';
 import ExcelJS from 'exceljs';
 
@@ -79,13 +80,7 @@ export default defineEventHandler(async (event) => {
   try {
     const { competencia, year, month, start, end } = parseCompetencia(getQuery(event).competencia);
 
-    const rows = await sql`
-      SELECT id, total_amount, status, created_at
-      FROM sales
-      WHERE created_at >= ${start}::timestamp
-        AND created_at < ${end}::timestamp
-      ORDER BY created_at ASC
-    `;
+    const rows = await monthlySales(sql, start, end);
 
     const configRows = await sql`
       SELECT identificacao_loja
@@ -115,7 +110,7 @@ export default defineEventHandler(async (event) => {
     resumo.addRow(['Valor cancelado', report.valorCancelado]);
     resumo.addRow(['Faturamento considerado', report.faturamentoConsiderado]);
     resumo.addRow([]);
-    resumo.addRow(['Critério', 'Valor bruto menos vendas com status cancelled']);
+    resumo.addRow(['Critério', 'Bruto menos cancelamentos comerciais ou fiscais']);
 
     resumo.getRow(1).font = { bold: true, size: 16 };
     resumo.getRow(2).font = { bold: true, size: 13 };

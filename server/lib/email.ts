@@ -47,7 +47,7 @@ interface CashRegisterReportData {
   changeNeeded?: boolean;
   changeCounts?: Record<string | number, number>;
   changeTotal?: number;
-  envelopeTotal?: number;
+  envelopeTotal?: number | null;
 }
 
 function getEmailConfig(): EmailConfig {
@@ -105,7 +105,7 @@ function generateReportHtml(data: CashRegisterReportData): string {
     additions, additionTotal, valorInformado, expectedAmount, difference,
     closedAt, notes, identificacaoLoja, motoboys = [],
     changeNeeded = false, changeCounts = {}, changeTotal = 0,
-    envelopeTotal = 0
+    envelopeTotal = null
   } = data;
 
   const safeNotes = notes?.trim();
@@ -297,13 +297,9 @@ function generateReportHtml(data: CashRegisterReportData): string {
 
                   <div style="font-size:12px;font-weight:800;margin:12px 0 5px 0;">DINHEIRO DO ENVELOPE</div>
                   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;font-size:13px;">
-                    <tr><td style="padding:4px 0;">Dinheiro das vendas</td><td align="right" style="padding:4px 0;">${formatCurrency(salesByPayment.cash)}</td></tr>
-                    <tr><td style="padding:4px 0;">+ Trocado solicitado</td><td align="right" style="padding:4px 0;">${formatCurrency(changeTotal)}</td></tr>
-                    <tr><td style="padding:4px 0;">+ Adições</td><td align="right" style="padding:4px 0;">${formatCurrency(additionTotal)}</td></tr>
-                    <tr><td style="padding:4px 0;">- Brigadeiros</td><td align="right" style="padding:4px 0;">${formatCurrency(brigadeiroTotal)}</td></tr>
-                    <tr><td style="padding:4px 0;">- Vales</td><td align="right" style="padding:4px 0;">${formatCurrency(voucherTotal)}</td></tr>
-                    <tr><td style="padding:4px 0;">${difference >= 0 ? '+' : '-'} Resultado conferência</td><td align="right" style="padding:4px 0;">${formatCurrency(Math.abs(difference))}</td></tr>
-                    <tr><td style="padding:8px 0;border-top:2px solid #111827;font-weight:900;">TOTAL DO ENVELOPE</td><td align="right" style="padding:8px 0;border-top:2px solid #111827;font-weight:900;">${formatCurrency(envelopeTotal)}</td></tr>
+                    <tr><td style="padding:4px 0;">Dinheiro contado</td><td align="right">${formatCurrency(valorInformado)}</td></tr>
+                    <tr><td style="padding:4px 0;">- Reserva de abertura</td><td align="right">${formatCurrency(openingAmount)}</td></tr>
+                    <tr><td style="padding:8px 0;border-top:2px solid #111827;font-weight:900;">TOTAL DO ENVELOPE</td><td align="right" style="padding:8px 0;border-top:2px solid #111827;font-weight:900;">${envelopeTotal == null ? 'Não registrado' : formatCurrency(envelopeTotal)}</td></tr>
                   </table>
                 </td>
               </tr>

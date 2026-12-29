@@ -1,8 +1,11 @@
-import { sql } from '../../utils/db';
+import { registerOperation } from '../../lib/delivery-pdv-session.mjs';
+import { sql as database } from '../../utils/db';
 
 export default defineEventHandler(async (event) => {
+  const input = await readBody(event);
+  return registerOperation(database, false, async (sql, registerId) => {
   try {
-    const body = await readBody(event);
+    const body = input;
     const { items, total, payments, customerId, freight, type, delivery } = body;
 
     if (!items || !total) {
@@ -41,6 +44,13 @@ export default defineEventHandler(async (event) => {
       RETURNING id, daily_sale_number;
     `;
     const saleId = saleResult[0].id;
+    // Only the explicit in-person confirmation in a locked lab session can label a sale.
+    if (registerId && body.counterConfirmed === true && delivery == null && freight === 0
+        && body.motoboy_id == null && body.external_order_id == null && body.external_store_code == null && body.sale_channel == null) {
+      const tagged = await sql`UPDATE sales SET sale_channel='counter', cash_register_id=${registerId}
+        WHERE id=${saleId} AND sale_channel IS NULL AND external_order_id IS NULL RETURNING id`;
+      if (tagged.length !== 1) throw Error('Canal de venda indisponível');
+    }
     const dailySaleNumber = saleResult[0].daily_sale_number;
 
     // 3. Store sale items
@@ -101,4 +111,5 @@ export default defineEventHandler(async (event) => {
       statusMessage: error.message || 'Error creating sale',
     });
   }
+  });
 });

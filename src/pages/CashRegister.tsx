@@ -504,11 +504,8 @@ const CashRegister = () => {
       ? Number(register.change_total)
       : changeItems.reduce((sum, item) => sum + item.denomination * item.quantity, 0);
 
-    // Regra definida para o envelope:
-    // Dinheiro das vendas + Trocado + Adições - Brigadeiros - Vales + Resultado da Conferência.
-    const envelopeTotal = register.envelope_total !== undefined && register.envelope_total !== null
-      ? Number(register.envelope_total)
-      : cashSales + changeTotal + additionTotal - historicalTotals.brigadeiros - voucherTotal + difference;
+    // O fechamento do PDV é a fonte do valor do envelope.
+    const envelopeTotal = register.envelope_total == null ? null : Number(register.envelope_total);
 
     const formatReceiptCurrency = (value: number, showSign = false) => {
       const numericValue = Number(value || 0);
@@ -878,15 +875,11 @@ const CashRegister = () => {
             </div>
 
             <div style="margin-top:7px;" class="section-title">Dinheiro do Envelope</div>
-            <div class="row detail"><span class="label">Dinheiro das vendas</span><span class="value">${formatReceiptCurrency(cashSales)}</span></div>
-            <div class="row detail"><span class="label">+ Trocado solicitado</span><span class="value">${formatReceiptCurrency(changeTotal)}</span></div>
-            <div class="row detail"><span class="label">+ Adições</span><span class="value">${formatReceiptCurrency(additionTotal)}</span></div>
-            <div class="row detail"><span class="label">- Brigadeiros</span><span class="value">${formatReceiptCurrency(historicalTotals.brigadeiros)}</span></div>
-            <div class="row detail"><span class="label">- Vales</span><span class="value">${formatReceiptCurrency(voucherTotal)}</span></div>
-            <div class="row detail"><span class="label">${difference >= 0 ? '+' : '-'} Resultado conferência</span><span class="value">${formatReceiptCurrency(Math.abs(difference))}</span></div>
+            <div class="row detail"><span class="label">Dinheiro contado</span><span class="value">${formatReceiptCurrency(valorInformado)}</span></div>
+            <div class="row detail"><span class="label">- Reserva de abertura</span><span class="value">${formatReceiptCurrency(openingAmount)}</span></div>
             <div class="row total-row">
               <span class="label">TOTAL DO ENVELOPE</span>
-              <span class="value">${formatReceiptCurrency(envelopeTotal)}</span>
+              <span class="value">${envelopeTotal == null ? 'Não registrado' : formatReceiptCurrency(envelopeTotal)}</span>
             </div>
           </section>
 
@@ -1027,10 +1020,7 @@ const CashRegister = () => {
               0
             );
 
-      const envelopeTotal =
-        register.envelope_total !== undefined && register.envelope_total !== null
-          ? Number(register.envelope_total)
-          : cashSales + changeTotal + additionTotal - totalsByCategory.brigadeiros - voucherTotal + difference;
+      const envelopeTotal = register.envelope_total == null ? null : Number(register.envelope_total);
 
       const emailData = {
         cashRegisterId: register.id,

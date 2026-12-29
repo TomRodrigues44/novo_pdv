@@ -2,32 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { setTimeout as pause } from 'node:timers/promises';
-import ts from 'typescript';
+import {handler} from './delivery-sql-handler.mjs';
 import { isolatedPg } from './delivery-isolated-pg.mjs';
 import { withPdvSession } from '../server/lib/delivery-pdv-session.mjs';
 import { prepare, record, TARGET, USER } from '../server/lib/delivery-finance-core.mjs';
-
-// Exercita o código dos handlers do checkout sem servidor HTTP. Única dependência permitida: SQL da fixture.
-function handler(file) {
-  const source = readFileSync(new URL('../server/routes/api/' + file, import.meta.url), 'utf8');
-  const code = ts.transpileModule(source, { compilerOptions: {
-    module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022,
-  }}).outputText;
-  return (client, body) => {
-    const out = {};
-    const sql = async (parts, ...args) => {
-      const query = parts.reduce((text, part, index) => text + '$' + index + part);
-      return (await client.query(query, args)).rows;
-    };
-    function inject(key) {
-      if (!/^([.][.]\/)+utils\/db$/.test(key)) throw Error('Import não autorizado');
-      return { sql };
-    }
-    new Function('exports','require','defineEventHandler','readBody','createError',code)(
-      out, inject, fn => fn, async () => body, options => Error(options.statusMessage));
-    return out.default({});
-  };
-}
 
 const counter = handler('sales.post.ts');
 const close = handler('cash-register/close.post.ts');

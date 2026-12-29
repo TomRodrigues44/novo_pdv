@@ -1,8 +1,11 @@
-import { sql } from '../../utils/db';
+import { registerOperation } from '../../lib/delivery-pdv-session.mjs';
+import { sql as database } from '../../utils/db';
 
 export default defineEventHandler(async (event) => {
+  const input = await readBody(event);
+  return registerOperation(database, false, async (sql) => {
   try {
-    const { type, amount, description } = await readBody(event);
+    const { type, amount, description } = input;
     
     // Buscar caixa aberto
         const openRegister = await sql`
@@ -35,4 +38,5 @@ export default defineEventHandler(async (event) => {
       statusMessage: 'Error creating cash transaction',
     });
   }
+  });
 });

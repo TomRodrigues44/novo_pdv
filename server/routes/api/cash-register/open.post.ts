@@ -1,8 +1,11 @@
-import { sql } from '../../../utils/db';
+import { registerOperation } from '../../../lib/delivery-pdv-session.mjs';
+import { sql as database } from '../../../utils/db';
 
 export default defineEventHandler(async (event) => {
+  const input = await readBody(event);
+  return registerOperation(database, true, async (sql) => {
   try {
-    const { openingAmount, notes } = await readBody(event);
+    const { openingAmount, notes } = input;
     
     // Verificar se já existe caixa aberto
         const existing = await sql`
@@ -33,4 +36,5 @@ export default defineEventHandler(async (event) => {
       statusMessage: 'Error opening cash register',
     });
   }
+  });
 });

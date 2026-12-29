@@ -1,3 +1,4 @@
+import { monthlySales } from '../../../lib/monthly-sales.mjs';
 import { sql } from '../../../utils/db';
 
 function parseCompetencia(value: unknown) {
@@ -25,13 +26,7 @@ export default defineEventHandler(async (event) => {
   try {
     const { competencia, start, end } = parseCompetencia(getQuery(event).competencia);
 
-    const rows = await sql`
-      SELECT id, total_amount, status, created_at
-      FROM sales
-      WHERE created_at >= ${start}::timestamp
-        AND created_at < ${end}::timestamp
-      ORDER BY created_at ASC
-    `;
+    const rows = await monthlySales(sql, start, end);
 
     const sales = (Array.isArray(rows) ? rows : []).map((row: any) => ({
       id: row.id,

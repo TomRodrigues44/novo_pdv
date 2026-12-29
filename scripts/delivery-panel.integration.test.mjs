@@ -69,8 +69,10 @@ test('HTTP local com sessão exclusiva de teste e componente da Central', async 
     });
   };
   const middleware=load('server/middleware/auth.ts',{h3,'../lib/auth':auth,'../utils/db':{sql},'../lib/delivery-check':checks},process.env.TEST_DASHBOARD_BROWSER==='1'?fetch:consume).default;
+  const ordersPool=pool('emporio_delivery_dev','emporio_delivery_dev_user');
+  const deliveryQuery=(...args)=>ordersPool.query(...args);
   const route=load('server/routes/api/delivery/integration-test.post.ts',{h3,'../../../lib/auth':auth,
-    '../../../lib/delivery-check':guard,'../../../lib/delivery-panel-job.mjs':job}).default;
+    '../../../lib/delivery-check':guard,'../../../lib/delivery-dev':{deliveryQuery},'../../../lib/delivery-panel-job.mjs':job}).default;
   const path='/api/delivery/integration-test';
   const app=h3.createApp();
   app.use(middleware);
@@ -89,6 +91,17 @@ test('HTTP local com sessão exclusiva de teste e componente da Central', async 
     r.on('error',fail);r.end(JSON.stringify(body));
   });
   try {
+    if(process.env.TEST_ORDER_CANCEL==='1'){
+      const {checkCancel}=await import('./delivery-cancel-lab.mjs');
+      const metrics=await import('../server/lib/delivery-channel-metrics.mjs');
+      const get=name=>load('server/routes/api/delivery/'+name+'.get.ts',{
+        h3:{...h3,setResponseHeader:()=>{}},
+        '../../../lib/delivery-dev':{deliveryQuery,authorizeDelivery:()=>{},STORE:'aparecida'},
+        '../../../lib/delivery-channel-metrics.mjs':metrics,
+      }).default({});
+      await checkCancel({db,call,admin,cashier,get});
+      return;
+    }
     if (process.env.TEST_DASHBOARD_BROWSER==='1') {
       const {checkDashboard}=await import('./delivery-dashboard-browser.mjs');
       await checkDashboard(pipe,admin);

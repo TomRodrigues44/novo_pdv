@@ -1,8 +1,11 @@
-import { sql } from '../../../utils/db';
+import { registerOperation } from '../../../lib/delivery-pdv-session.mjs';
+import { sql as database } from '../../../utils/db';
 
 export default defineEventHandler(async (event) => {
+  const input = await readBody(event);
+  return registerOperation(database, false, async (sql) => {
   try {
-    const { closingAmount, notes, salesByPayment, changeNeeded, changeCounts, changeTotal } = await readBody(event);
+    const { closingAmount, notes, salesByPayment, changeNeeded, changeCounts, changeTotal } = input;
     
     // Buscar caixa aberto
     const openRegister = await sql`
@@ -151,14 +154,10 @@ export default defineEventHandler(async (event) => {
       ? (Number.isFinite(Number(changeTotal)) ? Number(changeTotal) : calculatedChangeTotal)
       : 0;
 
-    // Envelope = Dinheiro das vendas + Trocado + Adições - Brigadeiros - Vales + Diferença.
-    const envelopeTotal = cashSales
-      + finalChangeTotal
-      + additions
-      - totalsByCategory.brigadeiros
-      - vouchers
-      + difference;
-    
+    // O valor contado já reflete todas as sangrias, vales e a diferença de caixa.
+    // O pedido de trocado é informativo. A reserva é a abertura desta sessão.
+    const envelopeTotal = (Math.round(valorInformado * 100) - Math.round(openingAmount * 100)) / 100;
+
     // Atualizar caixa
     await sql`
       UPDATE cash_registers
@@ -216,4 +215,5 @@ export default defineEventHandler(async (event) => {
       statusMessage: 'Error closing cash register',
     });
   }
+  });
 });

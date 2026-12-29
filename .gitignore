@@ -52,3 +52,6 @@ next-env.d.ts
 *.pfx
 *.p12
 *.key
+
+# Vite + Nitro disposable server copies
+/.nitro-lab-*/

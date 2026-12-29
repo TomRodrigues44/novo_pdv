@@ -100,7 +100,7 @@ async function buildEmailData(register: any) {
 
   const changeNeeded = Boolean(register.change_needed);
   const changeTotal = Number(register.change_total || 0);
-  const envelopeTotal = Number(register.envelope_total || 0);
+  const envelopeTotal = register.envelope_total == null ? null : Number(register.envelope_total);
 
   const companyConfigResult = await sql`
     SELECT identificacao_loja

@@ -282,12 +282,17 @@ export const CartPanel = ({ selectedCustomer, onCustomerChange, onOpenCustomerFo
     toast.success("Dados de entrega removidos");
   };
 
-  const handleCheckout = () => {
+  const [counterConfirmed, setCounterConfirmed] = useState(false);
+  const canConfirmCounter = import.meta.env.DEV && import.meta.env.VITE_EMPORIO_PDV_LOCK_LAB === '1'
+    && deliveryData == null && selectedMotoboy == null && freight === 0;
+
+  const handleCheckout = (counter = false) => {
     if (cartItems.length === 0) return;
     if (!isCashRegisterOpen) {
       alert("Caixa fechado! Abra o caixa para iniciar as vendas.");
       return;
     }
+    setCounterConfirmed(counter && canConfirmCounter);
     setIsPaymentDialogOpen(true);
   };
 
@@ -295,6 +300,7 @@ export const CartPanel = ({ selectedCustomer, onCustomerChange, onOpenCustomerFo
     try {
       // Registrar a venda
       const result = await recordSale({
+        ...(counterConfirmed && canConfirmCounter ? { counterConfirmed: true } : {}),
         items: cartItems.map((item) => ({
           id: item.id,
           name: item.name,
@@ -688,8 +694,14 @@ export const CartPanel = ({ selectedCustomer, onCustomerChange, onOpenCustomerFo
                 <span className="text-orange-600">R$ {totalWithFreight.toFixed(2)}</span>
               </div>
 
+              {canConfirmCounter && (
+                <Button type="button" className="w-full" disabled={!isCashRegisterOpen}
+                  onClick={() => handleCheckout(true)}>
+                  HOMOLOGAÇÃO · Venda presencial no balcão
+                </Button>
+              )}
               <Button
-                onClick={handleCheckout}
+                onClick={() => handleCheckout(false)}
                 className="w-full bg-green-600 hover:bg-green-700 text-white h-12 text-lg"
                 disabled={!isCashRegisterOpen}
               >
@@ -701,7 +713,7 @@ export const CartPanel = ({ selectedCustomer, onCustomerChange, onOpenCustomerFo
                 ) : (
                   <>
                     <Receipt className="mr-2 h-5 w-5" />
-                    Finalizar Pedido
+                    {canConfirmCounter ? "Finalizar sem identificar canal" : "Finalizar Pedido"}
                   </>
                 )}
               </Button>

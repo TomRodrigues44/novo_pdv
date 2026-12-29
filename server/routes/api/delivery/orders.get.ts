@@ -23,7 +23,13 @@ export default defineEventHandler(async (event) => {
       o.settlement_preview, o.settlement_preview_at,
       o.finance_test_sale_id, o.finance_test_daily_number, o.finance_test_at,
       o.document_test_type, o.document_test_at,
-      q.print_status, q.attempts AS print_attempts,
+      o.xmin::text AS revision, to_jsonb(o)->'local_cancellation' AS cancellation,
+      (to_regprocedure('public.cancel_delivery_dev(bigint,text,text,text,text)') IS NOT NULL
+       AND o.external_order_id BETWEEN 900000000 AND 900999999
+       AND o.external_order_id NOT IN (900000001,900024601,900075001)
+       AND o.order_number::text NOT IN ('101','911')) AS can_request_cancel,
+      CASE WHEN q.print_status='pending' AND o.order_status='cancelled' THEN 'blocked'
+           ELSE q.print_status END AS print_status, q.attempts AS print_attempts,
       COALESCE((SELECT jsonb_agg(jsonb_build_object(
         'id', i.id::text, 'product_name', i.product_name, 'category', i.category, 'quantity', i.quantity,
         'unit_price', i.unit_price::text, 'flavors', i.flavors

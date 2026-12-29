@@ -1,3 +1,4 @@
+import MonthlyRevenue from '@/components/MonthlyRevenue';
 import { useState, useEffect } from "react";
 import AdminSidebar from "@/components/AdminSidebar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -488,13 +489,13 @@ const AdminXmls = () => {
             <CardHeader>
               <CardTitle>Relatório de Faturamento</CardTitle>
             </CardHeader>
-            <CardContent className="py-12 text-center">
+            {import.meta.env.DEV && import.meta.env.VITE_EMPORIO_DELIVERY_DEV === '1' ? <MonthlyRevenue /> : <CardContent className="py-12 text-center">
               <BarChart3 className="mx-auto mb-4 h-12 w-12 text-orange-300" />
               <h3 className="text-lg font-semibold">Relatório contábil em implantação</h3>
               <p className="mx-auto mt-2 max-w-2xl text-sm text-gray-600">
                 Aqui serão gerados o PDF consolidado e a planilha detalhada por competência, com vendas, cancelamentos e faturamento considerado.
               </p>
-            </CardContent>
+            </CardContent>}
           </Card>
         )}
 

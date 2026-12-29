@@ -2,6 +2,9 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
 export type OrderStatus = 'received' | 'preparing' | 'ready' | 'out_for_delivery' | 'delivered' | 'cancelled';
 export interface DeliveryOrder {
+  revision: string; can_request_cancel: boolean;
+  cancellation?: { reason: string; operator: string; role: string; at: string; previous: string;
+    payment: string; source: string | null; feeReview: boolean; sourceReview: boolean } | null;
   id: string; order_number: number; customer_name: string; customer_phone: string;
   street: string; address_number: string; neighborhood: string; complement: string | null;
   reference_point: string | null; cep: string | null; notes: string | null;
